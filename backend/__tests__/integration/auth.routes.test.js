@@ -105,6 +105,52 @@ describe('POST /api/auth/login', () => {
     });
 });
 
+describe('GET /api/auth/test (Protected Route)', () => {
+    let authToken; 
+    
+    // Add setup to get a valid token
+    beforeAll(async () => {
+        // Register user
+        await User.create(registerUser); 
+        // Log in to get token
+        const loginRes = await request(app)
+            .post('/api/auth/login')
+            .send(registerUser);
+        authToken = loginRes.body.token; 
+    });
+
+    // --- Test 1: GREEN (No Token) ---
+    it('should return 401 Unauthorized if no token is provided', async () => {
+        const res = await request(app)
+            .get('/api/auth/test');
+        
+        expect(res.statusCode).toEqual(401); // Now assert the correct failure status
+        expect(res.body.msg).toEqual('No token, authorization denied');
+    });
+
+    // --- Test 2: GREEN (Invalid Token) ---
+    it('should return 401 Unauthorized for an invalid token', async () => {
+        const res = await request(app)
+            .get('/api/auth/test')
+            .set('Authorization', 'Bearer invalid.fake.token');
+        
+        expect(res.statusCode).toEqual(401); // Now assert the correct failure status
+        expect(res.body.msg).toEqual('Token is not valid');
+    });
+    
+    // --- Test 3: GREEN (Valid Token) ---
+    it('should return 200 OK and user data for a valid token', async () => {
+        const res = await request(app)
+            .get('/api/auth/test')
+            .set('Authorization', `Bearer ${authToken}`); // Use the valid token
+
+        expect(res.statusCode).toEqual(200);
+        expect(res.body.msg).toEqual('Access granted');
+        // Check that the user ID was successfully attached by the middleware
+        expect(res.body.user.id).toBeDefined(); 
+    });
+});
+
 afterEach(async () => {
     // Ensure you use the model to clear data
     await User.deleteMany({});
