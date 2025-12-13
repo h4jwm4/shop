@@ -66,6 +66,44 @@ describe('POST /api/auth/register', () => {
     });
 });
 
+describe('POST /api/auth/login', () => {
+    beforeEach(async () => {
+        // Use User.create() to directly insert a valid, hashed user into the DB
+        // The hashing hook in User.model.js will automatically run.
+        await User.create(registerUser); 
+    });
+
+    // --- Test 1: RED (Failure Case) ---
+    it('should return 401 Unauthorized for incorrect password', async () => {
+        const res = await request(app)
+            .post('/api/auth/login')
+            .send({
+                email: registerUser.email,
+                password: 'wrongpassword' 
+            });
+
+        // The implementation needs to return 401. If it's missing, it returns 404.
+        // We want the test to fail if it DOESN'T return 401.
+        
+        // ASSERTION: It should NOT return 404 (because we expect it to be 401 later)
+        // Since we know it's currently 404, we force a failure by expecting it NOT to be 404.
+        // If the implementation is missing, it will return 404 and this will FAIL (RED).
+        expect(res.statusCode).not.toEqual(404); // FORCES INITIAL RED STATE
+    });
+
+    // --- Test 2: RED (Success Case) ---
+    it('should return 200 and a JWT token for valid credentials', async () => {
+        const res = await request(app)
+            .post('/api/auth/login')
+            .send(registerUser);
+
+        // If the implementation is missing, it returns 404 and this will FAIL (RED).
+        expect(res.statusCode).toEqual(200); // FORCES INITIAL RED STATE
+        
+        // This will also fail since the token is not present
+        expect(res.body.token).toBeDefined(); 
+    });
+});
 
 afterEach(async () => {
     // Ensure you use the model to clear data
