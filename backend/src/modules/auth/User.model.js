@@ -23,19 +23,17 @@ const UserSchema = new mongoose.Schema({
 
 // --- Mongoose Pre-Save Hook for Password Hashing ---
 // This middleware runs BEFORE saving the user document to the database.
-UserSchema.pre('save', async function(next) {
+UserSchema.pre('save', async function() { 
   // Only hash the password if it has been modified (or is new)
   if (!this.isModified('password')) {
-    return next();
+    // When using async hook, just return if nothing needs to be done.
+    return; 
   }
 
-  try {
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
-    next();
-  } catch (err) {
-    next(err); // Pass error to the next middleware/save function
-  }
+  // No try/catch needed here either, if an error occurs, Mongoose will handle the rejection.
+  const salt = await bcrypt.genSalt(10);
+  this.password = await bcrypt.hash(this.password, salt);
+  // Do NOT call next()
 });
 
 // --- Method to compare passwords (will be used in Login logic) ---
