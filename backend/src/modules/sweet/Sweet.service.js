@@ -22,8 +22,19 @@ const getSweets = async () => {
     return sweets;
 };
 
+/**
+ * Retrieves a single sweet product by ID.
+ * @param {string} id - The MongoDB ID of the sweet.
+ * @returns {Sweet | null} The sweet document or null if not found.
+ */
+const getSweetById = async (id) => {
+    // Mongoose handles checking if the ID is valid before searching
+    const sweet = await Sweet.findById(id);
+    return sweet;
+};
+
 module.exports = {
     createSweet,
-    getSweets
-    // Other CRUD operations will go here (getSweets, updateSweet, deleteSweet)
+    getSweets,
+    getSweetById, 
 };

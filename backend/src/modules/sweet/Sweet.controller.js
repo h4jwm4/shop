@@ -34,8 +34,30 @@ const getSweets = async (req, res) => {
     }
 };
 
+const getSweetById = async (req, res) => {
+    try {
+        const sweet = await sweetService.getSweetById(req.params.id);
+
+        if (!sweet) {
+            // Sweet not found with that ID
+            return res.status(404).json({ msg: 'Sweet not found.' });
+        }
+        
+        // Return 200 OK with the single sweet
+        res.status(200).json(sweet);
+
+    } catch (error) {
+        // This catches errors like invalid ObjectId format (Mongoose CastError)
+        if (error.kind === 'ObjectId') {
+             return res.status(404).json({ msg: 'Sweet not found.' });
+        }
+        console.error(error.message);
+        res.status(500).send('Server error.');
+    }
+};
+
 module.exports = {
     createSweet,
-    getSweets
-    // Other controller functions will go here
+    getSweets,
+    getSweetById, 
 };

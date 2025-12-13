@@ -126,3 +126,43 @@ describe('GET /api/sweets (Fetch All Sweets)', () => {
         expect(names).toEqual([testSweet2.name, testSweet.name].sort());
     });
 });
+
+describe('GET /api/sweets/:id (Fetch Single Sweet)', () => {
+    let createdSweet;
+
+    // Setup: Create a sweet to fetch before running these tests
+    beforeAll(async () => {
+        createdSweet = await Sweet.create(testSweet); // Saves the created document
+    });
+
+    // --- Test 1: GREEN (Success Fetch) ---
+    it('should return 200 OK and the sweet when a valid ID is provided', async () => {
+        const res = await request(app)
+            .get(`/api/sweets/${createdSweet._id}`);
+
+        expect(res.statusCode).toEqual(200); 
+        expect(res.body.name).toEqual(testSweet.name);
+        expect(res.body._id).toEqual(createdSweet._id.toHexString());
+    });
+
+    // --- Test 2: GREEN (Not Found) ---
+    it('should return 404 Not Found for a valid but non-existent ID', async () => {
+        // Create a fake, valid-looking MongoDB ID
+        const fakeId = new mongoose.Types.ObjectId().toHexString(); 
+        
+        const res = await request(app)
+            .get(`/api/sweets/${fakeId}`);
+
+        expect(res.statusCode).toEqual(404); 
+        expect(res.body.msg).toEqual('Sweet not found.');
+    });
+
+    // --- Test 3: GREEN (Invalid ID Format - CastError) ---
+    it('should return 404 Not Found for an improperly formatted ID', async () => {
+        const res = await request(app)
+            .get(`/api/sweets/123`); // '123' is not a valid ObjectId format
+
+        expect(res.statusCode).toEqual(404); 
+        expect(res.body.msg).toEqual('Sweet not found.');
+    });
+});

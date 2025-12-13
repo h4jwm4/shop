@@ -15,4 +15,9 @@ router.post('/', authMiddleware, adminMiddleware, sweetController.createSweet);
 // @access  Public
 router.get('/', sweetController.getSweets);
 
+// @route   GET /api/sweets/:id
+// @desc    Get a single sweet product by ID
+// @access  Public
+router.get('/:id', sweetController.getSweetById);
+
 module.exports = router;
