@@ -26,6 +26,14 @@ const regularUser = {
     password: 'regularpassword',
     isAdmin: false
 };
+
+const testSweet2 = {
+    name: 'Chocolate Eclair',
+    description: 'A rich pastry.',
+    price: 3.50,
+    category: 'Pastry',
+    countInStock: 25
+};
 // --- Global Test Setup ---
 
 let adminToken;
@@ -85,5 +93,36 @@ describe('POST /api/sweets (Create Sweet)', () => {
         // Verify it was saved to the DB
         const sweetInDB = await Sweet.findOne({ name: testSweet.name });
         expect(sweetInDB).toBeDefined();
+    });
+});
+
+describe('GET /api/sweets (Fetch All Sweets)', () => {
+    
+    // FIX: Setup: Insert two sweets before running tests in this block
+    beforeAll(async () => {
+        // We use create here to insert the documents directly for testing
+        // This runs once before all 'GET /api/sweets' tests.
+        await Sweet.create(testSweet);
+        await Sweet.create(testSweet2);
+    });
+
+    // FIX: Teardown: Clear the data after this block finishes 
+    // This is optional since the global afterEach runs, but good practice for isolation.
+    afterAll(async () => {
+        // Delete the sweets created in beforeAll
+        await Sweet.deleteMany({});
+    });
+    
+    // --- Test 1: GREEN (Success Fetch) ---
+    it('should return 200 OK and all sweets, accessible to anyone (public)', async () => {
+        const res = await request(app)
+            .get('/api/sweets');
+        
+        expect(res.statusCode).toEqual(200); 
+        expect(res.body.length).toEqual(2);
+        
+        // Verify contents of the returned array
+        const names = res.body.map(s => s.name).sort();
+        expect(names).toEqual([testSweet2.name, testSweet.name].sort());
     });
 });

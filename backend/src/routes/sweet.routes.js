@@ -10,4 +10,9 @@ const adminMiddleware = require('../middleware/admin.middleware');
 // @access  Private/Admin
 router.post('/', authMiddleware, adminMiddleware, sweetController.createSweet);
 
+// @route   GET /api/sweets
+// @desc    Get all sweet products
+// @access  Public
+router.get('/', sweetController.getSweets);
+
 module.exports = router;

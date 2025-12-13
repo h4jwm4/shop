@@ -20,7 +20,22 @@ const createSweet = async (req, res) => {
     }
 };
 
+const getSweets = async (req, res) => {
+    try {
+        const sweets = await sweetService.getSweets();
+        
+        // Return 200 OK with the array of sweets
+        // Note: Express automatically handles sending JSON array
+        res.status(200).json(sweets);
+
+    } catch (error) {
+        console.error(error.message);
+        res.status(500).send('Server error.');
+    }
+};
+
 module.exports = {
     createSweet,
+    getSweets
     // Other controller functions will go here
 };

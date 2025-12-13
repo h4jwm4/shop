@@ -12,7 +12,18 @@ const createSweet = async (sweetData) => {
     return sweet;
 };
 
+/**
+ * Retrieves all sweet products from the database.
+ * @returns {Array<Sweet>} List of all sweet documents.
+ */
+const getSweets = async () => {
+    // Simply find all documents in the collection
+    const sweets = await Sweet.find({});
+    return sweets;
+};
+
 module.exports = {
     createSweet,
+    getSweets
     // Other CRUD operations will go here (getSweets, updateSweet, deleteSweet)
 };
