@@ -20,8 +20,8 @@ describe('sweetApi', () => {
     
     const result = await getSweets();
 
-    // Verify correct endpoint was called (using port 5000)
-    expect(axios.get).toHaveBeenCalledWith('http://localhost:5000/api/sweets');
+    // Verify correct endpoint was called (using port 3000)
+    expect(axios.get).toHaveBeenCalledWith('http://localhost:3000/api/sweets');
     expect(result).toEqual(mockSweets);
   });
   
@@ -38,12 +38,35 @@ describe('sweetApi', () => {
 
     const result = await purchaseSweet(sweetId, mockToken);
 
-    // Verify correct endpoint was called (using port 5000)
+    // Verify correct endpoint was called (using port 3000)
     expect(axios.post).toHaveBeenCalledWith(
-        `http://localhost:5000/api/sweets/${sweetId}/purchase`,
+        `http://localhost:3000/api/sweets/${sweetId}/purchase`,
         {}, // Request body is empty for a simple purchase
         { headers: { Authorization: `Bearer ${mockToken}` } } // Check for auth header
     );
     expect(result.newCount).toBe(9);
   });
+});
+
+
+it('should fetch sweets using a search query parameter', async () => {
+    const mockQuery = 'choc';
+    const mockFilteredSweets = [
+        { _id: 's1', name: 'Chocolate Bar', countInStock: 10, price: 5.00 },
+    ];
+    
+    // Mock the backend response for the filtered data
+    axios.get.mockResolvedValue({ data: mockFilteredSweets });
+
+    // Ensure we are testing the updated getSweets function
+    const { getSweets } = await import('../sweetApi'); 
+    
+    // Function call will fail (RED) if getSweets doesn't accept a parameter
+    const result = await getSweets(mockQuery); 
+
+    // Verify the correct endpoint was called with the query parameter
+    expect(axios.get).toHaveBeenCalledWith(
+        'http://localhost:3000/api/sweets?search=choc'
+    );
+    expect(result).toEqual(mockFilteredSweets);
 });

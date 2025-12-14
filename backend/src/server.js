@@ -9,7 +9,12 @@ dotenv.config({ path: '../.env' }); // Load .env file
 
 const app = express();
 
-const allowedOrigins = ['http://localhost:5173'];
+const allowedOrigins = [
+  'http://localhost:5173', // Current
+  'http://127.0.0.1:5173', // If browser uses 127.0.0.1
+  'https://localhost:5173', // If browser uses HTTPS
+  // Include any other ports you might use (e.g., 3000, 8080)
+];
 
 const corsOptions = {
   origin: function (origin, callback) {
@@ -37,13 +42,13 @@ if (process.env.NODE_ENV !== 'test') {
 
 // --- ROUTES
 app.get('/', (req, res) => res.send('API Running'));
-app.use('/api/auth', authRoutes); 
 app.use('/api/sweets', sweetRoutes);
+app.use('/api/auth', authRoutes); 
 
 // Export the app for testing and the main application file
 module.exports = app;
 
 if (process.env.NODE_ENV !== 'test') {
-    const PORT = process.env.PORT || 5000;
+    const PORT = process.env.PORT || 3000;
     app.listen(PORT, () => console.log(`Server started on port ${PORT}`));
 }

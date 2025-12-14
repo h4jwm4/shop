@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // Set the base URL for the backend API
 // NOTE: Replace '8080' with the actual port your backend is running on
-const API_URL = 'http://localhost:5000/api/auth'; 
+const API_URL = 'http://localhost:3000/api/auth'; 
 
 /**
  * Handles user login.

@@ -13,7 +13,7 @@ describe('authApi', () => {
     const email = 'test@example.com';
     const password = 'password123';
 
-    const expectedUrl = 'http://localhost:5000/api/auth/login'; 
+    const expectedUrl = 'http://localhost:3000/api/auth/login'; 
 
     const result = await loginUser(email, password);
 

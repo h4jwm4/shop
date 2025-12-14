@@ -1,14 +1,20 @@
 import axios from 'axios';
 
 // Backend port 5000, prefix /api/sweets
-const API_URL = 'http://localhost:5000/api/sweets'; 
+const API_URL = 'http://localhost:3000/api/sweets'; 
 
 /**
- * Fetches all available sweets.
+ * Fetches all available sweets, optionally filtering by search query.
+ * @param {string} [searchQuery] - Optional string to filter sweets by name.
  * @returns {Promise<Sweet[]>}
  */
-export const getSweets = async () => {
-  const response = await axios.get(API_URL);
+export const getSweets = async (searchQuery = '') => {
+  // Construct the URL. If a query exists, append it.
+  const url = searchQuery 
+    ? `${API_URL}?search=${searchQuery}` 
+    : API_URL;
+    
+  const response = await axios.get(url);
   return response.data;
 };
 
@@ -28,3 +34,4 @@ export const purchaseSweet = async (sweetId, token) => {
   const response = await axios.post(`${API_URL}/${sweetId}/purchase`, {}, config);
   return response.data;
 };
+
