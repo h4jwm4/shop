@@ -56,8 +56,64 @@ const getSweetById = async (req, res) => {
     }
 };
 
+const updateSweet = async (req, res) => {
+    try {
+        const sweet = await sweetService.updateSweet(req.params.id, req.body);
+
+        if (!sweet) {
+            // Sweet not found with that ID
+            return res.status(404).json({ msg: 'Sweet not found.' });
+        }
+        
+        res.status(200).json({
+            msg: 'Sweet updated successfully.',
+            sweet: sweet
+        });
+
+    } catch (error) {
+        console.error(error.message);
+        
+        // Handle Mongoose validation errors (e.g., trying to set price to a negative number)
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({ msg: error.message });
+        }
+        // Handle Mongoose CastError (invalid ID format)
+        if (error.kind === 'ObjectId') {
+            return res.status(404).json({ msg: 'Sweet not found.' });
+        }
+        
+        res.status(500).send('Server error.');
+    }
+};
+
+const deleteSweet = async (req, res) => {
+    try {
+        const sweet = await sweetService.deleteSweet(req.params.id);
+
+        if (!sweet) {
+            // Sweet not found with that ID
+            return res.status(404).json({ msg: 'Sweet not found.' });
+        }
+        
+        res.status(200).json({
+            msg: 'Sweet deleted successfully.',
+            sweet: sweet // Return the deleted document (optional, but good practice)
+        });
+
+    } catch (error) {
+        // Handle Mongoose CastError (invalid ID format)
+        if (error.kind === 'ObjectId') {
+             return res.status(404).json({ msg: 'Sweet not found.' });
+        }
+        console.error(error.message);
+        res.status(500).send('Server error.');
+    }
+};
+
 module.exports = {
     createSweet,
     getSweets,
     getSweetById, 
+    updateSweet,
+    deleteSweet
 };

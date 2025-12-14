@@ -33,8 +33,39 @@ const getSweetById = async (id) => {
     return sweet;
 };
 
+/**
+ * Updates an existing sweet product by ID.
+ * @param {string} id - The MongoDB ID of the sweet.
+ * @param {object} updateData - Data to update the sweet with.
+ * @returns {Sweet | null} The updated sweet document or null if not found.
+ */
+const updateSweet = async (id, updateData) => {
+    // findByIdAndUpdate:
+    // { new: true } returns the document AFTER the update is applied.
+    // { runValidators: true } runs Mongoose schema validators on the update.
+    const sweet = await Sweet.findByIdAndUpdate(
+        id,
+        { $set: updateData }, // Use $set to only update provided fields
+        { new: true, runValidators: true } 
+    );
+    return sweet;
+};
+
+/**
+ * Deletes a sweet product by ID.
+ * @param {string} id - The MongoDB ID of the sweet.
+ * @returns {Sweet | null} The deleted sweet document or null if not found.
+ */
+const deleteSweet = async (id) => {
+    // findByIdAndDelete returns the document before it was deleted, or null if not found
+    const sweet = await Sweet.findByIdAndDelete(id);
+    return sweet;
+};
+
 module.exports = {
     createSweet,
     getSweets,
-    getSweetById, 
+    getSweetById,
+    updateSweet,
+    deleteSweet
 };

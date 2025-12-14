@@ -166,3 +166,141 @@ describe('GET /api/sweets/:id (Fetch Single Sweet)', () => {
         expect(res.body.msg).toEqual('Sweet not found.');
     });
 });
+
+const updatedSweetData = {
+    price: 9.99,
+    countInStock: 100,
+    description: 'Updated description for testing.',
+    // Name is intentionally omitted to avoid unique key conflicts in this test
+};
+
+// Add the Bad Request Data
+const invalidUpdateData = {
+    price: -5.00, // Invalid: price minimum is 0
+    category: 'InvalidCategory' // Invalid: must be one of the enum values
+};
+
+describe('PUT /api/sweets/:id (Update Sweet)', () => {
+    let sweetToUpdate;
+    // We use beforeEach here to reset the document state for each test
+    beforeEach(async () => {
+        // Clear all sweets, then create a fresh one for the test
+        await Sweet.deleteMany({});
+        sweetToUpdate = await Sweet.create(testSweet);
+    });
+
+    // --- Test 1: GREEN (Non-Admin Forbidden) ---
+    it('should return 403 Forbidden for a regular user', async () => {
+        const res = await request(app)
+            .put(`/api/sweets/${sweetToUpdate._id}`)
+            .set('Authorization', `Bearer ${regularToken}`)
+            .send(updatedSweetData);
+
+        expect(res.statusCode).toEqual(403); 
+        expect(res.body.msg).toEqual('Forbidden: Admin access required.');
+    });
+
+    // --- Test 2: GREEN (Admin Success) ---
+    it('should return 200 OK and update the sweet for an admin', async () => {
+        const res = await request(app)
+            .put(`/api/sweets/${sweetToUpdate._id}`)
+            .set('Authorization', `Bearer ${adminToken}`)
+            .send(updatedSweetData);
+
+        expect(res.statusCode).toEqual(200);
+        expect(res.body.msg).toEqual('Sweet updated successfully.');
+        expect(res.body.sweet.price).toEqual(updatedSweetData.price);
+
+        // Verify that the data was correctly persisted in the DB
+        const sweetInDB = await Sweet.findById(sweetToUpdate._id);
+        expect(sweetInDB.price).toEqual(updatedSweetData.price);
+        // Ensure other fields were preserved
+        expect(sweetInDB.name).toEqual(sweetToUpdate.name);
+    });
+
+    // --- Test 3: GREEN (Not Found) ---
+    it('should return 404 Not Found for a valid but non-existent ID (Admin)', async () => {
+        const fakeId = new mongoose.Types.ObjectId().toHexString();
+        
+        const res = await request(app)
+            .put(`/api/sweets/${fakeId}`)
+            .set('Authorization', `Bearer ${adminToken}`)
+            .send(updatedSweetData);
+
+        expect(res.statusCode).toEqual(404);
+        expect(res.body.msg).toEqual('Sweet not found.');
+    });
+    
+    // --- Test 4: GREEN (Bad Request/Validation Error) ---
+    it('should return 400 Bad Request if validation fails (e.g., negative price)', async () => {
+        const res = await request(app)
+            .put(`/api/sweets/${sweetToUpdate._id}`)
+            .set('Authorization', `Bearer ${adminToken}`)
+            .send(invalidUpdateData);
+
+        expect(res.statusCode).toEqual(400);
+        // Check for a specific validation error message (Mongoose default)
+        expect(res.body.msg).toContain('Validation failed:');
+    });
+});
+
+describe('DELETE /api/sweets/:id (Delete Sweet)', () => {
+    let sweetToDelete;
+
+    // We use beforeEach to ensure a fresh, existing sweet is present for each delete attempt
+    beforeEach(async () => {
+        sweetToDelete = await Sweet.create(testSweet);
+    });
+
+    // --- Test 1: GREEN (Non-Admin Forbidden) ---
+    it('should return 403 Forbidden for a regular user', async () => {
+        const res = await request(app)
+            .delete(`/api/sweets/${sweetToDelete._id}`)
+            .set('Authorization', `Bearer ${regularToken}`);
+
+        expect(res.statusCode).toEqual(403); 
+        expect(res.body.msg).toEqual('Forbidden: Admin access required.');
+
+        // Verify the sweet was NOT deleted
+        const sweetInDB = await Sweet.findById(sweetToDelete._id);
+        expect(sweetInDB).toBeDefined();
+    });
+
+    // --- Test 2: GREEN (Admin Success) ---
+    it('should return 200 OK and delete the sweet for an admin', async () => {
+        const res = await request(app)
+            .delete(`/api/sweets/${sweetToDelete._id}`)
+            .set('Authorization', `Bearer ${adminToken}`);
+
+        expect(res.statusCode).toEqual(200);
+        expect(res.body.msg).toEqual('Sweet deleted successfully.');
+        expect(res.body.sweet._id).toEqual(sweetToDelete._id.toHexString());
+
+        // Verify the sweet IS deleted from the DB
+        const sweetInDB = await Sweet.findById(sweetToDelete._id);
+        expect(sweetInDB).toBeNull();
+    });
+
+    // --- Test 3: GREEN (Not Found) ---
+    it('should return 404 Not Found for a valid but non-existent ID (Admin)', async () => {
+        // First, ensure the object is deleted
+        await Sweet.findByIdAndDelete(sweetToDelete._id);
+        
+        const res = await request(app)
+            .delete(`/api/sweets/${sweetToDelete._id}`) // Use the now-deleted ID
+            .set('Authorization', `Bearer ${adminToken}`);
+
+        expect(res.statusCode).toEqual(404);
+        expect(res.body.msg).toEqual('Sweet not found.');
+    });
+
+    // --- Test 4: GREEN (Invalid ID Format - CastError) ---
+    it('should return 404 Not Found for an improperly formatted ID (Admin)', async () => {
+        const res = await request(app)
+            .delete(`/api/sweets/123`)
+            .set('Authorization', `Bearer ${adminToken}`);
+
+        expect(res.statusCode).toEqual(404); 
+        expect(res.body.msg).toEqual('Sweet not found.');
+    });
+});
