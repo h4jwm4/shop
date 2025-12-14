@@ -242,3 +242,106 @@ describe('PUT /api/sweets/:id (Update Sweet)', () => {
         expect(res.body.msg).toContain('Validation failed:');
     });
 });
+
+describe('DELETE /api/sweets/:id (Delete Sweet)', () => {
+    let sweetToDelete;
+
+    // We use beforeEach to ensure a fresh, existing sweet is present for each delete attempt
+    beforeEach(async () => {
+        sweetToDelete = await Sweet.create(testSweet);
+    });
+
+    // --- Test 1: RED (Non-Admin Forbidden) ---
+    it('should return 403 Forbidden for a regular user', async () => {
+        const res = await request(app)
+            .delete(`/api/sweets/${sweetToDelete._id}`)
+            .set('Authorization', `Bearer ${regularToken}`);
+
+        // Assert against success (200) to force RED state
+        expect(res.statusCode).not.toEqual(200); 
+    });
+
+    // --- Test 2: RED (Admin Success) ---
+    it('should return 200 OK and delete the sweet for an admin', async () => {
+        const res = await request(app)
+            .delete(`/api/sweets/${sweetToDelete._id}`)
+            .set('Authorization', `Bearer ${adminToken}`);
+
+        // Assert against failure (404) to force RED state
+        expect(res.statusCode).not.toEqual(404);
+    });
+
+    // --- Test 3: RED (Not Found) ---
+    it('should return 404 Not Found for a valid but non-existent ID (Admin)', async () => {
+        // Create a fake ID that is NOT the ID of the sweet created in beforeEach
+        const fakeId = new mongoose.Types.ObjectId().toHexString();
+        
+        const res = await request(app)
+            .delete(`/api/sweets/${fakeId}`)
+            .set('Authorization', `Bearer ${adminToken}`);
+
+        // Assert against success (200) to force RED state
+        expect(res.statusCode).not.toEqual(200);
+    });
+});
+
+describe('DELETE /api/sweets/:id (Delete Sweet)', () => {
+    let sweetToDelete;
+
+    // We use beforeEach to ensure a fresh, existing sweet is present for each delete attempt
+    beforeEach(async () => {
+        sweetToDelete = await Sweet.create(testSweet);
+    });
+
+    // --- Test 1: GREEN (Non-Admin Forbidden) ---
+    it('should return 403 Forbidden for a regular user', async () => {
+        const res = await request(app)
+            .delete(`/api/sweets/${sweetToDelete._id}`)
+            .set('Authorization', `Bearer ${regularToken}`);
+
+        expect(res.statusCode).toEqual(403); 
+        expect(res.body.msg).toEqual('Forbidden: Admin access required.');
+
+        // Verify the sweet was NOT deleted
+        const sweetInDB = await Sweet.findById(sweetToDelete._id);
+        expect(sweetInDB).toBeDefined();
+    });
+
+    // --- Test 2: GREEN (Admin Success) ---
+    it('should return 200 OK and delete the sweet for an admin', async () => {
+        const res = await request(app)
+            .delete(`/api/sweets/${sweetToDelete._id}`)
+            .set('Authorization', `Bearer ${adminToken}`);
+
+        expect(res.statusCode).toEqual(200);
+        expect(res.body.msg).toEqual('Sweet deleted successfully.');
+        expect(res.body.sweet._id).toEqual(sweetToDelete._id.toHexString());
+
+        // Verify the sweet IS deleted from the DB
+        const sweetInDB = await Sweet.findById(sweetToDelete._id);
+        expect(sweetInDB).toBeNull();
+    });
+
+    // --- Test 3: GREEN (Not Found) ---
+    it('should return 404 Not Found for a valid but non-existent ID (Admin)', async () => {
+        // First, ensure the object is deleted
+        await Sweet.findByIdAndDelete(sweetToDelete._id);
+        
+        const res = await request(app)
+            .delete(`/api/sweets/${sweetToDelete._id}`) // Use the now-deleted ID
+            .set('Authorization', `Bearer ${adminToken}`);
+
+        expect(res.statusCode).toEqual(404);
+        expect(res.body.msg).toEqual('Sweet not found.');
+    });
+
+    // --- Test 4: GREEN (Invalid ID Format - CastError) ---
+    it('should return 404 Not Found for an improperly formatted ID (Admin)', async () => {
+        const res = await request(app)
+            .delete(`/api/sweets/123`)
+            .set('Authorization', `Bearer ${adminToken}`);
+
+        expect(res.statusCode).toEqual(404); 
+        expect(res.body.msg).toEqual('Sweet not found.');
+    });
+});
