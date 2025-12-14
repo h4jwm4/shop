@@ -1,5 +1,6 @@
 // backend/src/server.js
 const express = require('express');
+const cors = require('cors');
 const dotenv = require('dotenv');
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/auth.routes');
@@ -7,6 +8,24 @@ const sweetRoutes = require('./routes/sweet.routes');
 dotenv.config({ path: '../.env' }); // Load .env file
 
 const app = express();
+
+const allowedOrigins = ['http://localhost:3000'];
+
+const corsOptions = {
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps or postman)
+    if (!origin) return callback(null, true); 
+    if (allowedOrigins.indexOf(origin) === -1) {
+      const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
+      return callback(new Error(msg), false);
+    }
+    return callback(null, true);
+  },
+  methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+  credentials: true, // Allow cookies to be sent (useful for session/token management)
+};
+
+app.use(cors(corsOptions));
 
 // Middleware
 app.use(express.json()); // Body parser
