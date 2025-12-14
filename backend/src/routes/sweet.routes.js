@@ -30,4 +30,9 @@ router.put('/:id', authMiddleware, adminMiddleware, sweetController.updateSweet)
 // @access  Private/Admin
 router.delete('/:id', authMiddleware, adminMiddleware, sweetController.deleteSweet);
 
+// @route   POST /api/sweets/:id/purchase
+// @desc    Purchase a sweet (decrease inventory)
+// @access  Private
+router.post('/:id/purchase', authMiddleware, sweetController.purchaseSweet);
+
 module.exports = router;

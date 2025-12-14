@@ -62,10 +62,37 @@ const deleteSweet = async (id) => {
     return sweet;
 };
 
+/**
+ * Decreases the stock count of a sweet product (simulates a purchase).
+ * @param {string} id - The MongoDB ID of the sweet.
+ * @param {number} qty - The quantity to purchase (must be positive).
+ * @returns {Sweet | null} The updated sweet document, or null if not found/out of stock.
+ */
+const purchaseSweet = async (id, qty) => {
+    const sweet = await Sweet.findById(id);
+
+    if (sweet) {
+        // 1. Check for sufficient stock
+        if (sweet.countInStock < qty) {
+            // Throw a specific error to be caught by the controller as a 400
+            throw new Error('Insufficient stock for purchase.'); 
+        }
+
+        // 2. Update stock
+        sweet.countInStock -= qty;
+
+        const updatedSweet = await sweet.save();
+        return updatedSweet;
+    }
+    
+    return null;
+};
+
 module.exports = {
     createSweet,
     getSweets,
     getSweetById,
     updateSweet,
-    deleteSweet
+    deleteSweet,
+    purchaseSweet
 };

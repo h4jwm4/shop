@@ -110,10 +110,45 @@ const deleteSweet = async (req, res) => {
     }
 };
 
+const purchaseSweet = async (req, res) => {
+    try {
+        const sweetId = req.params.id;
+        const { qty } = req.body;
+
+        if (!qty || typeof qty !== 'number' || qty <= 0) {
+            return res.status(400).json({ msg: 'Invalid purchase quantity.' });
+        }
+        
+        const sweet = await sweetService.purchaseSweet(sweetId, qty);
+
+        if (!sweet) {
+            return res.status(404).json({ msg: 'Sweet not found.' });
+        }
+        
+        res.status(200).json({
+            msg: `Successfully purchased ${qty} units. New stock: ${sweet.countInStock}`,
+            sweet: sweet
+        });
+
+    } catch (error) {
+        // Catch the specific error thrown by the service if out of stock
+        if (error.message === 'Insufficient stock for purchase.') {
+             return res.status(400).json({ msg: error.message });
+        }
+        // Handle Mongoose CastError (invalid ID format)
+        if (error.kind === 'ObjectId') {
+             return res.status(404).json({ msg: 'Sweet not found.' });
+        }
+        console.error(error.message);
+        res.status(500).send('Server error.');
+    }
+};
+
 module.exports = {
     createSweet,
     getSweets,
     getSweetById, 
     updateSweet,
-    deleteSweet
+    deleteSweet,
+    purchaseSweet
 };

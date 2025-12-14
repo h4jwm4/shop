@@ -345,3 +345,75 @@ describe('DELETE /api/sweets/:id (Delete Sweet)', () => {
         expect(res.body.msg).toEqual('Sweet not found.');
     });
 });
+
+describe('POST /api/sweets/:id/purchase (Purchase/Decrease Inventory)', () => {
+    let purchasableSweet;
+    const initialStock = 10;
+    const purchaseQty = 3;
+
+    beforeEach(async () => {
+        purchasableSweet = await Sweet.create({
+            name: 'High Stock Candy',
+            description: 'Buy me!',
+            price: 5.00,
+            category: 'Gummy',
+            countInStock: initialStock 
+        });
+    });
+    
+    // Clean up is usually handled by afterEach/afterAll in this file's context
+
+    // --- Test 1: GREEN (Unauthorized) ---
+    it('should return 401 Unauthorized if no token is provided', async () => {
+        const res = await request(app)
+            .post(`/api/sweets/${purchasableSweet._id}/purchase`)
+            .send({ qty: purchaseQty });
+
+        expect(res.statusCode).toEqual(401);
+        expect(res.body.msg).toEqual('No token, authorization denied');
+    });
+
+    // --- Test 2: GREEN (Success - Valid Purchase) ---
+    it('should return 200 OK and decrease countInStock for an authenticated user', async () => {
+        const res = await request(app)
+            .post(`/api/sweets/${purchasableSweet._id}/purchase`)
+            .set('Authorization', `Bearer ${regularToken}`)
+            .send({ qty: purchaseQty }); 
+
+        expect(res.statusCode).toEqual(200);
+        expect(res.body.sweet.countInStock).toEqual(initialStock - purchaseQty);
+        expect(res.body.msg).toContain(`Successfully purchased ${purchaseQty} units.`);
+        
+        // Verify DB state
+        const sweetInDB = await Sweet.findById(purchasableSweet._id);
+        expect(sweetInDB.countInStock).toEqual(initialStock - purchaseQty);
+    });
+
+    // --- Test 3: GREEN (Out of Stock) ---
+    it('should return 400 Bad Request if the requested quantity exceeds stock', async () => {
+        const res = await request(app)
+            .post(`/api/sweets/${purchasableSweet._id}/purchase`)
+            .set('Authorization', `Bearer ${regularToken}`)
+            .send({ qty: 15 }); 
+
+        expect(res.statusCode).toEqual(400);
+        expect(res.body.msg).toEqual('Insufficient stock for purchase.');
+        
+        // Verify stock did NOT change
+        const sweetInDB = await Sweet.findById(purchasableSweet._id);
+        expect(sweetInDB.countInStock).toEqual(initialStock);
+    });
+
+    // --- Test 4: GREEN (Not Found) ---
+    it('should return 404 Not Found for a valid but non-existent ID', async () => {
+        const fakeId = new mongoose.Types.ObjectId().toHexString();
+        
+        const res = await request(app)
+            .post(`/api/sweets/${fakeId}/purchase`)
+            .set('Authorization', `Bearer ${regularToken}`)
+            .send({ qty: 1 });
+
+        expect(res.statusCode).toEqual(404);
+        expect(res.body.msg).toEqual('Sweet not found.');
+    });
+});
