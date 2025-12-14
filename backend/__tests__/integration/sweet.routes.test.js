@@ -417,3 +417,70 @@ describe('POST /api/sweets/:id/purchase (Purchase/Decrease Inventory)', () => {
         expect(res.body.msg).toEqual('Sweet not found.');
     });
 });
+
+describe('POST /api/sweets/:id/restock (Admin Restock Inventory)', () => {
+    let restockableSweet;
+    const initialStock = 5;
+    const restockQty = 100;
+    const finalStock = initialStock + restockQty;
+
+    beforeEach(async () => {
+        restockableSweet = await Sweet.create({
+            name: 'Low Stock Candy',
+            description: 'Restock me!',
+            price: 5.00,
+            category: 'Gummy',
+            countInStock: initialStock
+        });
+    });
+
+    // --- Test 1: GREEN (Unauthorized) ---
+    it('should return 401 Unauthorized if no token is provided', async () => {
+        const res = await request(app)
+            .post(`/api/sweets/${restockableSweet._id}/restock`)
+            .send({ qty: restockQty });
+
+        expect(res.statusCode).toEqual(401);
+        expect(res.body.msg).toEqual('No token, authorization denied');
+    });
+
+    // --- Test 2: GREEN (Forbidden - Regular User) ---
+    it('should return 403 Forbidden for a regular user', async () => {
+        const res = await request(app)
+            .post(`/api/sweets/${restockableSweet._id}/restock`)
+            .set('Authorization', `Bearer ${regularToken}`)
+            .send({ qty: restockQty });
+
+        expect(res.statusCode).toEqual(403);
+        expect(res.body.msg).toEqual('Forbidden: Admin access required.');
+    });
+
+    // --- Test 3: GREEN (Admin Success - Valid Restock) ---
+    it('should return 200 OK and increase countInStock for an admin user', async () => {
+        const res = await request(app)
+            .post(`/api/sweets/${restockableSweet._id}/restock`)
+            .set('Authorization', `Bearer ${adminToken}`) 
+            .send({ qty: restockQty }); 
+
+        expect(res.statusCode).toEqual(200);
+        expect(res.body.sweet.countInStock).toEqual(finalStock);
+        expect(res.body.msg).toContain(`Successfully restocked ${restockQty} units.`);
+        
+        // Verify DB state
+        const sweetInDB = await Sweet.findById(restockableSweet._id);
+        expect(sweetInDB.countInStock).toEqual(finalStock);
+    });
+    
+    // --- Test 4: GREEN (Not Found) ---
+    it('should return 404 Not Found for a valid but non-existent ID', async () => {
+        const fakeId = new mongoose.Types.ObjectId().toHexString();
+        
+        const res = await request(app)
+            .post(`/api/sweets/${fakeId}/restock`)
+            .set('Authorization', `Bearer ${adminToken}`)
+            .send({ qty: 1 });
+
+        expect(res.statusCode).toEqual(404);
+        expect(res.body.msg).toEqual('Sweet not found.');
+    });
+});

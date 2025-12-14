@@ -35,4 +35,9 @@ router.delete('/:id', authMiddleware, adminMiddleware, sweetController.deleteSwe
 // @access  Private
 router.post('/:id/purchase', authMiddleware, sweetController.purchaseSweet);
 
+// @route   POST /api/sweets/:id/restock <-- NEW ADMIN RESTOCK ROUTE
+// @desc    Restock a sweet (increase inventory)
+// @access  Private/Admin
+router.post('/:id/restock', authMiddleware, adminMiddleware, sweetController.restockSweet);
+
 module.exports = router;

@@ -88,11 +88,32 @@ const purchaseSweet = async (id, qty) => {
     return null;
 };
 
+/**
+ * Increases the stock count of a sweet product (simulates a restock).
+ * @param {string} id - The MongoDB ID of the sweet.
+ * @param {number} qty - The quantity to restock.
+ * @returns {Sweet | null} The updated sweet document, or null if not found.
+ */
+const restockSweet = async (id, qty) => {
+    const sweet = await Sweet.findById(id);
+
+    if (sweet) {
+        // Update stock (Add the restock quantity)
+        sweet.countInStock += qty;
+
+        const updatedSweet = await sweet.save();
+        return updatedSweet;
+    }
+    
+    return null;
+};
+
 module.exports = {
     createSweet,
     getSweets,
     getSweetById,
     updateSweet,
     deleteSweet,
-    purchaseSweet
+    purchaseSweet,
+    restockSweet
 };

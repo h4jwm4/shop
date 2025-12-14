@@ -144,11 +144,43 @@ const purchaseSweet = async (req, res) => {
     }
 };
 
+
+const restockSweet = async (req, res) => {
+    try {
+        const sweetId = req.params.id;
+        const { qty } = req.body;
+
+        if (!qty || typeof qty !== 'number' || qty <= 0) {
+            return res.status(400).json({ msg: 'Invalid restock quantity.' });
+        }
+        
+        const sweet = await sweetService.restockSweet(sweetId, qty);
+
+        if (!sweet) {
+            return res.status(404).json({ msg: 'Sweet not found.' });
+        }
+        
+        res.status(200).json({
+            msg: `Successfully restocked ${qty} units. New stock: ${sweet.countInStock}`,
+            sweet: sweet
+        });
+
+    } catch (error) {
+        // Handle Mongoose CastError (invalid ID format)
+        if (error.kind === 'ObjectId') {
+             return res.status(404).json({ msg: 'Sweet not found.' });
+        }
+        console.error(error.message);
+        res.status(500).send('Server error.');
+    }
+};
+
 module.exports = {
     createSweet,
     getSweets,
     getSweetById, 
     updateSweet,
     deleteSweet,
-    purchaseSweet
+    purchaseSweet,
+    restockSweet
 };
