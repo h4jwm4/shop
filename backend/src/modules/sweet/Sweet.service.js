@@ -51,21 +51,9 @@ const updateSweet = async (id, updateData) => {
     return sweet;
 };
 
-/**
- * Deletes a sweet product by ID.
- * @param {string} id - The MongoDB ID of the sweet.
- * @returns {Sweet | null} The deleted sweet document or null if not found.
- */
-const deleteSweet = async (id) => {
-    // findByIdAndDelete returns the document before it was deleted, or null if not found
-    const sweet = await Sweet.findByIdAndDelete(id);
-    return sweet;
-};
-
 module.exports = {
     createSweet,
     getSweets,
     getSweetById,
-    updateSweet,
-    deleteSweet
+    updateSweet
 };

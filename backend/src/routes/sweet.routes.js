@@ -23,11 +23,6 @@ router.get('/:id', sweetController.getSweetById);
 // @route   PUT /api/sweets/:id
 // @desc    Update an existing sweet product
 // @access  Private/Admin
-router.put('/:id', authMiddleware, adminMiddleware, sweetController.updateSweet); 
-
-// @route   DELETE /api/sweets/:id
-// @desc    Delete a sweet product
-// @access  Private/Admin
-router.delete('/:id', authMiddleware, adminMiddleware, sweetController.deleteSweet);
+router.put('/:id', authMiddleware, adminMiddleware, sweetController.updateSweet);
 
 module.exports = router;

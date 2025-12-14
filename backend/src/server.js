@@ -17,8 +17,8 @@ if (process.env.NODE_ENV !== 'test') {
 }
 
 // --- ROUTES
-app.use('/api/auth', authRoutes); 
 app.get('/', (req, res) => res.send('API Running'));
+app.use('/api/auth', authRoutes); 
 app.use('/api/sweets', sweetRoutes);
 
 // Export the app for testing and the main application file
