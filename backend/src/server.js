@@ -9,7 +9,7 @@ dotenv.config({ path: '../.env' }); // Load .env file
 
 const app = express();
 
-const allowedOrigins = ['http://localhost:3000'];
+const allowedOrigins = ['http://localhost:5173'];
 
 const corsOptions = {
   origin: function (origin, callback) {
