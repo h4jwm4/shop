@@ -35,3 +35,20 @@ export const purchaseSweet = async (sweetId, token) => {
   return response.data;
 };
 
+export const createSweet = async (sweetDetails, token) => {
+    const config = {
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        }
+    };
+    
+    // POST request to /api/sweets, protected by auth/admin middleware
+    const response = await axios.post(API_URL, sweetDetails, config);
+    
+    // The backend returns { msg: 'Sweet created successfully.', sweet: {...} }
+    return response.data.sweet;
+};
+
+// ... (Existing getSweets, purchaseSweet, etc.) ...
+
